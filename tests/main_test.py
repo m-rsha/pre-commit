@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+import functools
+import ntpath
 import os.path
 from unittest import mock
 
@@ -27,11 +29,13 @@ def test_adjust_args_and_chdir_not_in_git_dir(in_tmpdir):
         main._adjust_args_and_chdir(_args())
 
 
-def test_adjust_args_and_chdir_relpath_to_different_drive():
-    args = _args(command='run', files=['f1', 'f2'])
-    with mock.patch.object(os.path, 'relpath', side_effect=ValueError):
-        with pytest.raises(ValueError):
-            main._adjust_args_and_chdir(args)
+def test_adjust_args_and_chdir_config_on_different_drive(in_git_dir):
+    config = r'C:\Users\alice\.pre-commit-config.yaml'
+    args = _args(command='run', config=config, files=[])
+    relpath = functools.partial(ntpath.relpath, start=r'D:\repo')
+    with mock.patch.object(os.path, 'relpath', relpath):
+        main._adjust_args_and_chdir(args)
+    assert args.config == config
 
 
 def test_adjust_args_and_chdir_noop(in_git_dir):
